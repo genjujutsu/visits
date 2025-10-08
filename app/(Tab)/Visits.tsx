@@ -81,7 +81,7 @@ export default function Visits() {
       <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerText}>Client Visits</Text>
+          <Text style={styles.headerText}>Visits</Text>
         </View>
 
         {/* Task List */}
@@ -101,7 +101,7 @@ export default function Visits() {
 
                 {/* Delete Button */}
                 <TouchableOpacity onPress={() => deleteTask(index)}>
-                  <Ionicons name="trash" size={24} color="#ff4d4d" />
+                  <Ionicons name="trash" size={24} color="#9576E9" style={{marginTop:25}} />
                 </TouchableOpacity>
               </View>
 
@@ -123,26 +123,28 @@ export default function Visits() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#EFEFEF",
+  },
   header: {
     padding: 16,
-    backgroundColor: "#c1d37eff",
-    borderRadius: 20,
   },
   headerText: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#fff",
+    color: "#9576E9",
     alignSelf: "center",
   },
   card: {
-    backgroundColor: "#b1d7f4ff",
+    backgroundColor: "#F0F0F0",
     padding: 15,
     marginHorizontal: 16,
     marginVertical: 8,
-    borderRadius: 10,
+    borderRadius: 20,
   },
   text: {
-    color: "#fff",
+    color: "#000000",
     fontSize: 16,
   },
   image: {
@@ -155,7 +157,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 24,
     right: 24,
-    backgroundColor: "#3B82F6",
+    backgroundColor: "#9576E9",
     width: 60,
     height: 60,
     borderRadius: 30,

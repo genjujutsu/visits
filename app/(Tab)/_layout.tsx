@@ -15,10 +15,10 @@ function Tab() {
         }}
       />
       <Tabs.Screen
-        name="VisitScreen"
+        name="Visits"
         options={{
           headerShown: false,
-          title: "VisitScreen",
+          title: "Visits",
           tabBarIcon: ({ color }) => (
             <Ionicons name="location-outline" size={26} color={color} />
           ),

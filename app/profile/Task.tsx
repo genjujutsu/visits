@@ -1,203 +1,273 @@
 import React, { useState } from "react";
 import {
   View,
-  TextInput,
-  Button,
   Text,
+  TextInput,
   TouchableOpacity,
-  Image,
   StyleSheet,
+  Alert,
+  ScrollView,
+  Image,
 } from "react-native";
+import { Picker } from "@react-native-picker/picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
 
-const STORAGE_KEY = "visits";
-
-export default function Task() {
-  const router = useRouter();
-
+export default function TaskScreen() {
   const [taskName, setTaskName] = useState("");
   const [type, setType] = useState("");
-  const [notes, setNotes] = useState("");
   const [date, setDate] = useState(new Date());
-  const [showDate, setShowDate] = useState(false);
-  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [startTime, setStartTime] = useState("00:00");
+  const [endTime, setEndTime] = useState("00:00");
+  const [notes, setNotes] = useState("");
+  const [selectedImage, setSelectedImage] = useState(null);
 
-  // Open camera
-  const openCamera = async () => {
+  const taskTypes = [
+    "Checkup",
+    "Consultation",
+    "Follow-up",
+    "Report Submission",
+    "Meeting",
+    "Visit",
+    "Training",
+    "Emergency",
+    "Documentation",
+  ];
+
+  const nameRegex = /^[A-Za-z ]+$/;
+
+  const handleAddTask = () => {
+    if (!taskName.trim()) {
+      Alert.alert("Validation Error", "Task Name is required");
+      return;
+    }
+    if (!nameRegex.test(taskName)) {
+      Alert.alert(
+        "Validation Error",
+        "Task Name should contain only letters and spaces"
+      );
+      return;
+    }
+    if (taskName.length < 3 || taskName.length > 50) {
+      Alert.alert(
+        "Validation Error",
+        "Task Name should be 3–50 characters long"
+      );
+      return;
+    }
+    if (!type) {
+      Alert.alert("Validation Error", "Please select a Type");
+      return;
+    }
+
+    Alert.alert("✅ Task Added", `Task: ${taskName}\nType: ${type}`);
+  };
+
+  // 📸 Pick image from Camera
+  const pickFromCamera = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      alert("Camera permission is required");
+      Alert.alert(
+        "Permission Denied",
+        "Camera access is required to take pictures."
+      );
       return;
     }
+
     const result = await ImagePicker.launchCameraAsync({
-      quality: 0.7,
-      base64: false,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
     });
+
     if (!result.canceled) {
-      setImageUri(result.assets[0].uri);
+      setSelectedImage(result.assets[0].uri);
     }
   };
 
-  // Pick from gallery
-  const pickImage = async () => {
+  // 🗂️ Pick image from Gallery
+  const pickFromGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      alert("Gallery permission is required");
+      Alert.alert(
+        "Permission Denied",
+        "Gallery access is required to select images."
+      );
       return;
     }
+
     const result = await ImagePicker.launchImageLibraryAsync({
-      quality: 0.7,
-      base64: false,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
     });
+
     if (!result.canceled) {
-      setImageUri(result.assets[0].uri);
-    }
-  };
-
-  // Save task and go back to Visits
-  const handleSave = async () => {
-    const newTask = {
-      taskName,
-      type,
-      notes,
-      date: date.toDateString(),
-      image: imageUri,
-    };
-
-    try {
-      // Save to AsyncStorage
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      const tasks = stored ? JSON.parse(stored) : [];
-      const updatedTasks = [newTask, ...tasks];
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedTasks));
-
-      // Navigate back to Visits screen
-      router.push({
-        pathname: "/VisitScreen", // Make sure this matches your Visits.tsx path
-        params: { newTask: JSON.stringify(newTask) },
-      });
-    } catch (e) {
-      console.log("Error saving task", e);
+      setSelectedImage(result.assets[0].uri);
     }
   };
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
-        <View>
-          {/* Header */}
-          <View style={styles.header}>
-            <TouchableOpacity
-              onPress={() => {
-                if (router.canGoBack()) router.back();
-                else router.replace("/VisitScreen");
-              }}
-            >
-              <Ionicons name="arrow-back" size={24} color="white" />
-            </TouchableOpacity>
-            <Text style={styles.headerText}>New Task</Text>
-          </View>
+    <ScrollView contentContainerStyle={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity  onPress={() => {
+                      // Note: This path might also need to be adjusted based on your file structure
+                      router.push("/(Tab)/Visits");
+                    }}>
+          <Ionicons name="arrow-back-circle" size={52} color="#B499F8" />
+        </TouchableOpacity>
+        <Text style={styles.headerText}>Tasks</Text>
+      </View>
 
-          {/* Task Inputs */}
-          <TextInput
-            placeholder="Task Name"
-            placeholderTextColor="#888"
-            value={taskName}
-            onChangeText={setTaskName}
-            style={styles.input}
-          />
-          <TextInput
-            placeholder="Type"
-            placeholderTextColor="#888"
-            value={type}
-            onChangeText={setType}
-            style={styles.input}
-          />
-          <TextInput
-            placeholder="Notes"
-            placeholderTextColor="#888"
-            value={notes}
-            onChangeText={setNotes}
-            style={styles.input}
-          />
+      {/* Task Name */}
+      <TextInput
+        style={styles.input}
+        placeholder="Task Name"
+        value={taskName}
+        onChangeText={setTaskName}
+      />
 
-          {/* Date Picker */}
-          <TouchableOpacity
-            onPress={() => setShowDate(true)}
-            style={styles.datePicker}
-          >
-            <Text style={{ color: "#fff" }}>
-              📅 Select Due Date: {date.toDateString()}
-            </Text>
-          </TouchableOpacity>
+      {/* Type */}
+      <View style={styles.pickerWrapper}>
+        <Picker selectedValue={type} onValueChange={(value) => setType(value)}>
+          <Picker.Item label="Type" value="" />
+          {taskTypes.map((t, i) => (
+            <Picker.Item key={i} label={t} value={t} />
+          ))}
+        </Picker>
+      </View>
 
-          {showDate && (
-            <DateTimePicker
-              value={date}
-              mode="date"
-              display="default"
-              onChange={(event, selectedDate) => {
-                setShowDate(false);
-                if (selectedDate) setDate(selectedDate);
-              }}
-            />
-          )}
+      {/* Date */}
+      <TouchableOpacity
+        style={styles.input}
+        onPress={() => setShowDatePicker(true)}
+      >
+        <Text>{date.toDateString()}</Text>
+      </TouchableOpacity>
 
-          {/* Camera & Gallery buttons */}
-          <View style={styles.imageButtons}>
-            <Button title="📷 Camera" onPress={openCamera} />
-            <Button title="📂 Gallery" onPress={pickImage} />
-          </View>
+      {showDatePicker && (
+        <DateTimePicker
+          value={date}
+          mode="date"
+          display="default"
+          onChange={(event, selectedDate) => {
+            setShowDatePicker(false);
+            if (selectedDate) setDate(selectedDate);
+          }}
+        />
+      )}
 
-          {/* Preview selected image */}
-          {imageUri && (
-            <Image source={{ uri: imageUri }} style={styles.imagePreview} />
-          )}
+ 
+      {/* Notes */}
+      <TextInput
+        style={[styles.input, { height: 100 }]}
+        placeholder="Notes"
+        value={notes}
+        onChangeText={setNotes}
+        multiline
+      />
 
-          {/* Save Button */}
-          <Button title="Save Task" color="#3B82F6" onPress={handleSave} />
-        </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+      {/* Image Buttons */}
+      <View style={styles.imageRow}>
+        <TouchableOpacity style={styles.iconButton} onPress={pickFromCamera}>
+          <Ionicons name="camera" size={28} color="#999" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.iconButton} onPress={pickFromGallery}>
+          <Ionicons name="folder" size={28} color="#999" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Preview Image */}
+      {selectedImage && (
+        <Image
+          source={{ uri: selectedImage }}
+          style={{
+            width: "100%",
+            height: 200,
+            borderRadius: 20,
+            marginBottom: 15,
+          }}
+        />
+      )}
+
+      {/* Add Task Button */}
+      <TouchableOpacity style={styles.addButton} onPress={handleAddTask}>
+        <Text style={styles.addButtonText}>Add Task</Text>
+      </TouchableOpacity>  
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#000" },
-  header: { flexDirection: "row", marginBottom: 30, alignItems: "center" },
+  container: {
+    padding: 20,
+    backgroundColor: "#F3F2F3",
+    flexGrow: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 20,
+    gap: 85,
+    marginTop: 10,
+    
+  },
   headerText: {
-    fontSize: 24,
-    color: "#fff",
+    fontSize: 26,
     fontWeight: "bold",
-    marginLeft: 20,
+    color: "#B499F8",
   },
   input: {
-    backgroundColor: "#333",
-    color: "#fff",
-    padding: 10,
-    marginBottom: 10,
-    borderRadius: 8,
+    backgroundColor: "#fff",
+    borderRadius: 25,
+    paddingHorizontal: 15,
+    height: 50,
+    justifyContent: "center",
+      marginBottom: 15,
+    marginTop: 5,
   },
-  datePicker: {
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 20,
+  pickerWrapper: {
+    backgroundColor: "#fff",
+    borderRadius: 25,
+    overflow: "hidden",
+    marginBottom: 15,
   },
-  imageButtons: {
+  timeRow: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    marginBottom: 20,
+    justifyContent: "space-between",
+    marginBottom: 15,
+    gap: 10,
   },
-  imagePreview: {
-    width: 120,
-    height: 120,
-    alignSelf: "center",
-    marginBottom: 20,
-    borderRadius: 10,
+  timeBox: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 15,
+  },
+  imageRow: {
+    flexDirection: "row",
+    justifyContent: "space-evenly",
+    marginVertical: 20,
+  },
+  iconButton: {
+    backgroundColor: "#E9E9E9",
+    borderRadius: 20,
+    padding: 15,
+  },
+  addButton: {
+    backgroundColor: "#B499F8",
+    borderRadius: 25,
+    paddingVertical: 15,
+      alignItems: "center",
+    marginTop: 40,
+  },
+  addButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16,
   },
 });
